@@ -498,6 +498,7 @@ document.getElementById('clear').onclick = () => {
 
 search.addEventListener('input', render);
 
+
 downloadBtn.onclick = async () => {
     const chosen = files.filter(file =>
         selected.has(file.name)
@@ -535,45 +536,50 @@ downloadBtn.onclick = async () => {
 
     let completed = 0;
 
+    const concurrency = 6;
+
     try {
-        for (const file of chosen) {
-            downloadBtn.textContent =
-                `Downloading ${completed + 1}/${chosen.length}`;
+        for (let i = 0; i < chosen.length; i += concurrency) {
+            const batch = chosen.slice(i, i + concurrency);
 
-            const response = await fetch(file.download_url);
+            await Promise.all(batch.map(async file => {
+                const response = await fetch(file.download_url);
 
-            if (!response.ok) {
-                throw new Error(`Failed to download ${file.name}`);
-            }
+                if (!response.ok) {
+                    throw new Error(`Failed to download ${file.name}`);
+                }
 
-            const blob = await response.blob();
+                const blob = await response.blob();
 
-            let filename = file.name;
+                let filename = file.name;
 
-            if (changeExtension) {
-                filename = filename.replace(/\.[^.]*$/, '');
-                filename += '.' + newExtension;
-            }
+                if (changeExtension) {
+                    filename = filename.replace(/\.[^.]*$/, '');
+                    filename += '.' + newExtension;
+                }
 
-            if (scrambleNames) {
-                const extension = filename.includes('.')
-                    ? filename.substring(filename.lastIndexOf('.'))
-                    : '';
+                if (scrambleNames) {
+                    const extension = filename.includes('.')
+                        ? filename.substring(filename.lastIndexOf('.'))
+                        : '';
 
-                filename = randomName() + extension;
-            }
+                    filename = randomName() + extension;
+                }
 
-            zip.file(filename, blob);
+                zip.file(filename, blob);
 
-            completed++;
+                completed++;
+
+                downloadBtn.textContent =
+                    `Downloading ${completed}/${chosen.length}`;
+            }));
         }
 
         downloadBtn.textContent = 'Creating ZIP...';
 
         const output = await zip.generateAsync({
             type: 'blob',
-            compression: 'DEFLATE',
-            compressionOptions: { level: 5 }
+            compression: 'STORE'
         });
 
         const url = URL.createObjectURL(output);
@@ -596,6 +602,7 @@ downloadBtn.onclick = async () => {
         updateSelection();
     }
 };
+
 loadRepository();
 
 </script>
