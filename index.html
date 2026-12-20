@@ -249,7 +249,11 @@ function render() {
         const cover = document.createElement('div');
         cover.className = 'cover';
 
-        const image = covers.get(file.name);
+        const image = covers.get(
+    filenameWithoutExtension(file.name)
+        .trim()
+        .toLowerCase()
+);
 
         if (image) {
             const img = document.createElement('img');
@@ -306,20 +310,22 @@ async function loadCovers() {
             if (entry.dir) continue;
 
             const filename = entry.name.split('/').pop();
-            const ext = filename.substring(
-                filename.lastIndexOf('.')
-            ).toLowerCase();
+const ext = filename.substring(
+    filename.lastIndexOf('.')
+).toLowerCase();
 
-            if (!coverExtensions.includes(ext)) continue;
+if (!coverExtensions.includes(ext)) continue;
 
-            const base = filenameWithoutExtension(filename);
+const base = filenameWithoutExtension(filename)
+    .trim()
+    .toLowerCase();
 
-            const blob = await entry.async('blob');
+const blob = await entry.async('blob');
 
-            covers.set(
-                base,
-                URL.createObjectURL(blob)
-            );
+covers.set(
+    base,
+    URL.createObjectURL(blob)
+);
         }
 
     } catch (error) {
@@ -371,6 +377,16 @@ async function loadRepository() {
 
         status.textContent =
             `${files.length} files available | ${covers.size} covers loaded`;
+        console.log('Repository filenames:', files.map(f => f.name));
+console.log('Cover filenames:', [...covers.keys()]);
+
+console.log('Unmatched files:', files.filter(file =>
+    !covers.has(
+        filenameWithoutExtension(file.name)
+            .trim()
+            .toLowerCase()
+    )
+).map(f => f.name));
 
     } catch (error) {
         console.error(error);
