@@ -162,6 +162,12 @@ button:hover {
     text-align: center;
     grid-column: 1 / -1;
 }
+    .controls label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 14px;
+}
 
     @media (max-width: 1000px) {
     #grid {
@@ -189,6 +195,23 @@ button:hover {
     <div class="controls">
         <button id="selectAll">Select All</button>
         <button id="clear">Clear Selection</button>
+        <div class="controls">
+    <label>
+        <input type="checkbox" id="changeExtension">
+        Change extension
+    </label>
+
+    <input
+        id="newExtension"
+        placeholder="e.g. html"
+        style="width:100px;padding:9px"
+    >
+
+    <label>
+        <input type="checkbox" id="scrambleNames">
+        Scramble filenames
+    </label>
+</div>
         <button id="download" disabled>Download Selected (0)</button>
     </div>
 </header>
@@ -438,6 +461,30 @@ downloadBtn.onclick = async () => {
 
     const zip = new JSZip();
 
+    const changeExtension =
+        document.getElementById('changeExtension').checked;
+
+    const newExtension =
+        document.getElementById('newExtension').value
+            .trim()
+            .replace(/^\./, '');
+
+    const scrambleNames =
+        document.getElementById('scrambleNames').checked;
+
+    if (changeExtension && !newExtension) {
+        alert('Enter a new file extension.');
+        updateSelection();
+        return;
+    }
+
+    function randomName() {
+        return Array.from(
+            crypto.getRandomValues(new Uint8Array(12)),
+            b => b.toString(16).padStart(2, '0')
+        ).join('');
+    }
+
     let completed = 0;
 
     try {
@@ -448,14 +495,27 @@ downloadBtn.onclick = async () => {
             const response = await fetch(file.download_url);
 
             if (!response.ok) {
-                throw new Error(
-                    `Failed to download ${file.name}`
-                );
+                throw new Error(`Failed to download ${file.name}`);
             }
 
             const blob = await response.blob();
 
-            zip.file(file.name, blob);
+            let filename = file.name;
+
+            if (changeExtension) {
+                filename = filename.replace(/\.[^.]*$/, '');
+                filename += '.' + newExtension;
+            }
+
+            if (scrambleNames) {
+                const extension = filename.includes('.')
+                    ? filename.substring(filename.lastIndexOf('.'))
+                    : '';
+
+                filename = randomName() + extension;
+            }
+
+            zip.file(filename, blob);
 
             completed++;
         }
@@ -465,13 +525,10 @@ downloadBtn.onclick = async () => {
         const output = await zip.generateAsync({
             type: 'blob',
             compression: 'DEFLATE',
-            compressionOptions: {
-                level: 5
-            }
+            compressionOptions: { level: 5 }
         });
 
         const url = URL.createObjectURL(output);
-
         const link = document.createElement('a');
 
         link.href = url;
