@@ -150,12 +150,14 @@ button:hover {
     border-color: #1769d2;
 }
 
-#status {
+#status, #noticee {
     margin: 15px 0;
     color: #aaa;
     font-size: 14px;
 }
-
+#noticee {
+    color: white;
+}
 .empty {
     color: #888;
     padding: 40px;
@@ -235,7 +237,7 @@ button:hover {
 <header>
     <h1>Repository Downloader</h1>
     <div id="status">Loading repository...</div>
-
+    <p id = "noticee">For specific files only! It won't download well if you do all of them.</p>
     <input id="search" placeholder="Search files..." autocomplete="off">
 
     <div class="controls">
